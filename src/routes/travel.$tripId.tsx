@@ -1,7 +1,15 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, PencilLine, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  PencilLine,
+  Receipt,
+  Trash2,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import {
   AlertDialog,
@@ -104,7 +112,7 @@ function TripDashboard() {
   if (tripLoading) {
     return (
       <AppShell>
-        <p className="text-center text-sm text-zinc-500 py-10">טוען…</p>
+        <p className="text-center text-sm text-muted-foreground py-10">טוען…</p>
       </AppShell>
     );
   }
@@ -131,111 +139,108 @@ function TripDashboard() {
 
   return (
     <AppShell>
-      <div className="bg-zinc-950 text-zinc-100 md:rounded-2xl md:border md:border-zinc-800 overflow-hidden">
-        <header className="px-4 pt-4 pb-2 flex items-center gap-2">
-          <Link to="/travel" className="p-2 rounded-lg hover:bg-zinc-800 text-zinc-400">
-            <ArrowLeft className="size-5" />
-          </Link>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-lg font-semibold truncate flex items-center gap-1.5">
-              <span>{countryFlag(trip.country)}</span>
-              {trip.name}
-            </h1>
-            <p className="text-xs text-zinc-500">
-              {dateFmt(trip.start_date)} – {dateFmt(trip.end_date)} · {tripStatusLabel[status]} ·{" "}
-              נשמר ב
-              {cur === "ILS"
-                ? "שקלים ₪"
-                : cur === "EUR"
-                  ? "יורו €"
-                  : cur === "USD"
-                    ? "דולר $"
-                    : `-${cur}`}
-            </p>
-          </div>
-          <Link
-            to="/travel/$tripId/edit"
-            params={{ tripId }}
-            className="p-2 rounded-lg hover:bg-zinc-800 text-zinc-400"
-          >
-            <PencilLine className="size-4" />
-          </Link>
-          <button
-            onClick={() => setConfirmDelete(true)}
-            className="p-2 rounded-lg hover:bg-zinc-800 text-zinc-400"
-          >
-            <Trash2 className="size-4" />
-          </button>
-        </header>
+      <header className="px-5 md:px-0 pt-6 pb-3 flex items-center gap-2">
+        <Link to="/travel" className="p-2 rounded-lg hover:bg-accent">
+          <ArrowLeft className="size-5" />
+        </Link>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl font-bold truncate flex items-center gap-1.5">
+            <span>{countryFlag(trip.country)}</span>
+            {trip.name}
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            {dateFmt(trip.start_date)} – {dateFmt(trip.end_date)} · {tripStatusLabel[status]}
+          </p>
+          <span className="mt-1 inline-block rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+            הטיול נשמר ב{cur === "ILS" ? "שקלים ₪" : cur === "EUR" ? "יורו €" : cur === "USD" ? "דולר $" : `-${cur}`}
+          </span>
 
-        <div className="px-4 pb-6 space-y-5">
-          {/* Overview — dense data strip, IB style */}
-          <div className="rounded-2xl border border-zinc-800 overflow-hidden">
-            <div className="grid grid-cols-3 gap-px bg-zinc-800">
-              {hasBudget && (
-                <StatCell label="תקציב" value={budgetIls != null ? ils(budgetIls) : "…"} />
-              )}
-              <StatCell label="הוצא בפועל" value={ils(spentIls)} />
-              {hasBudget && (
-                <StatCell
-                  label="נותר"
-                  value={remainingIls != null ? ils(remainingIls) : "…"}
-                  valueClassName={
-                    remainingIls != null && remainingIls < 0 ? "text-rose-400" : undefined
-                  }
-                />
-              )}
-              <StatCell label="תנועות" value={String(txs.length)} />
-              <StatCell label="משך הטיול" value={`${durationDays} ימים`} />
-              <StatCell label="ממוצע יומי" value={ils(avgDaily)} />
-            </div>
-          </div>
+        </div>
+        <Link
+          to="/travel/$tripId/edit"
+          params={{ tripId }}
+          className="p-2 rounded-lg hover:bg-accent text-muted-foreground"
+        >
+          <PencilLine className="size-4" />
+        </Link>
+        <button
+          onClick={() => setConfirmDelete(true)}
+          className="p-2 rounded-lg hover:bg-accent text-muted-foreground"
+        >
+          <Trash2 className="size-4" />
+        </button>
+      </header>
 
-          {/* Category breakdown */}
-          {categoryTotals.rows.length > 0 && (
-            <div>
-              <h2 className="text-xs font-medium text-zinc-500 mb-2">הוצאות לפי קטגוריה</h2>
-              <TripCategoryBreakdown
-                rows={categoryTotals.rows}
-                total={categoryTotals.total}
-                format={ils}
-              />
-            </div>
+      <div className="px-5 md:px-0 pb-8 space-y-6">
+        {/* Overview */}
+        <div className="grid grid-cols-2 gap-3">
+          {hasBudget && (
+            <StatBox
+              icon={Wallet}
+              label="תקציב"
+              value={budgetIls != null ? ils(budgetIls) : "…"}
+            />
           )}
+          <StatBox icon={TrendingUp} label="הוצא בפועל" value={ils(spentIls)} />
+          {hasBudget && (
+            <StatBox
+              icon={Wallet}
+              label="נותר"
+              value={remainingIls != null ? ils(remainingIls) : "…"}
+              valueClassName={
+                remainingIls != null && remainingIls < 0 ? "text-destructive" : undefined
+              }
+            />
+          )}
+          <StatBox icon={Receipt} label="תנועות" value={String(txs.length)} />
+          <StatBox icon={CalendarDays} label="משך הטיול" value={`${durationDays} ימים`} />
+          <StatBox icon={TrendingUp} label="ממוצע יומי" value={ils(avgDaily)} />
+        </div>
 
-          {/* Timeline */}
+        {/* Category breakdown */}
+        {categoryTotals.rows.length > 0 && (
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-xs font-medium text-zinc-500">תנועות הטיול</h2>
-              <TripCsvImport tripId={tripId} tripCurrency={trip.currency} />
-            </div>
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900 divide-y divide-zinc-800 overflow-hidden">
-              {txLoading ? (
-                <p className="text-center text-sm text-zinc-500 py-10">טוען…</p>
-              ) : txs.length === 0 ? (
-                <div className="text-center py-10 space-y-2">
-                  <p className="text-sm text-zinc-500">אין עדיין תנועות משויכות לטיול הזה</p>
-                  <Link
-                    to="/transactions/new"
-                    search={{ trip: tripId }}
-                    className="text-zinc-100 text-sm font-medium"
-                  >
-                    + הוספת הוצאה
-                  </Link>
-                </div>
-              ) : (
-                txs.map((tx) => (
-                  <TripTxRow
-                    key={tx.id}
-                    tx={tx}
-                    tripCurrency={cur}
-                    rate={rate}
-                    memberLabels={memberLabels}
-                    paymentMethods={paymentMethods}
-                  />
-                ))
-              )}
-            </div>
+            <h2 className="text-sm font-semibold mb-2">הוצאות לפי קטגוריה</h2>
+            <TripCategoryBreakdown
+              rows={categoryTotals.rows}
+              total={categoryTotals.total}
+              format={ils}
+            />
+          </div>
+        )}
+
+        {/* Timeline */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="text-sm font-semibold">תנועות הטיול</h2>
+            <TripCsvImport tripId={tripId} tripCurrency={trip.currency} />
+          </div>
+          <div className="rounded-2xl bg-card border divide-y overflow-hidden">
+            {txLoading ? (
+              <p className="text-center text-sm text-muted-foreground py-10">טוען…</p>
+            ) : txs.length === 0 ? (
+              <div className="text-center py-10 space-y-2">
+                <p className="text-sm text-muted-foreground">אין עדיין תנועות משויכות לטיול הזה</p>
+                <Link
+                  to="/transactions/new"
+                  search={{ trip: tripId }}
+                  className="text-primary text-sm font-medium"
+                >
+                  + הוספת הוצאה
+                </Link>
+              </div>
+            ) : (
+              txs.map((tx) => (
+                <TripTxRow
+                  key={tx.id}
+                  tx={tx}
+                  tripCurrency={cur}
+                  rate={rate}
+                  memberLabels={memberLabels}
+                  paymentMethods={paymentMethods}
+                />
+              ))
+            )}
           </div>
         </div>
       </div>
@@ -264,21 +269,31 @@ function TripDashboard() {
   );
 }
 
-function StatCell({
+function StatBox({
+  icon: Icon,
   label,
   value,
+  sub,
   valueClassName,
 }: {
+  icon: typeof Wallet;
   label: string;
   value: string;
+  sub?: string;
   valueClassName?: string;
 }) {
   return (
-    <div className="bg-zinc-900 px-3 py-2.5">
-      <p className="text-[11px] text-zinc-500">{label}</p>
-      <p className={cn("text-sm font-semibold tabular-nums text-zinc-100 mt-0.5", valueClassName)}>
-        {value}
-      </p>
+    <div className="rounded-2xl bg-card border p-4">
+      <div className="flex items-center gap-1.5 text-muted-foreground">
+        <Icon className="size-3.5" />
+        <span className="text-xs">{label}</span>
+      </div>
+      <p className={cn("text-lg font-bold mt-1 tabular-nums", valueClassName)}>{value}</p>
+      {sub && (
+        <p className="text-[11px] text-muted-foreground mt-0.5 tabular-nums" dir="ltr">
+          {sub}
+        </p>
+      )}
     </div>
   );
 }
@@ -307,30 +322,26 @@ function TripTxRow({
     <Link
       to="/transactions/edit/$id"
       params={{ id: tx.id }}
-      className="flex items-center gap-3 px-3 py-2.5 hover:bg-zinc-800/60"
+      className="flex items-center gap-3 p-4 hover:bg-accent/50 active:bg-accent/50"
     >
-      <span
-        className="size-2.5 rounded-full shrink-0"
+      <div
+        className="size-8 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0"
         style={{ background: tx.category?.color ?? "#888" }}
-      />
+      >
+        {tx.category?.emoji ?? tx.title.slice(0, 1)}
+      </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate text-zinc-100">{tx.title}</p>
-        <p className="text-[11px] text-zinc-500 truncate">
+        <p className="font-medium truncate">{tx.title}</p>
+        <p className="text-xs text-muted-foreground truncate">
           {tx.category?.name ?? txTypeLabel[tx.type]} · {dateFmt}
           {pmLabel ? ` · ${pmLabel}` : ""}
         </p>
       </div>
       <p
-        className={cn(
-          "font-semibold tabular-nums shrink-0 text-zinc-100",
-          isIn ? "text-emerald-400" : undefined,
-        )}
+        className={cn("font-bold tabular-nums shrink-0", isIn ? "text-income" : "text-foreground")}
       >
         {isIn ? "+" : "−"}
-        {money(
-          amountInTripCurrency(tx, tripCurrency, rate) ?? Number(tx.amount_ils),
-          amountInTripCurrency(tx, tripCurrency, rate) == null ? "ILS" : tripCurrency,
-        )}
+        {money(amountInTripCurrency(tx, tripCurrency, rate) ?? Number(tx.amount_ils), amountInTripCurrency(tx, tripCurrency, rate) == null ? "ILS" : tripCurrency)}
       </p>
     </Link>
   );
