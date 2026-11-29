@@ -90,6 +90,64 @@ export function amountInTripCurrency(tx: { amount: number | string; currency: st
   return rateToIls ? Number(tx.amount_ils) / rateToIls : null;
 }
 
+/** One row of a trip's per-category spending breakdown. */
+export interface TripCategoryTotal {
+  /** Category id, or "uncategorized" for transactions with no category. */
+  key: string;
+  name: string;
+  color: string;
+  amount: number;
+  /** Share of the trip total, 0–100. */
+  share: number;
+}
+
+export const UNCATEGORIZED_KEY = "uncategorized";
+export const UNCATEGORIZED_LABEL = "ללא קטגוריה";
+/** Neutral gray for uncategorized spending. */
+export const UNCATEGORIZED_COLOR = "#9ca3af";
+
+export type TripCategoryTx = {
+  amount: number | string;
+  currency: string;
+  amount_ils: number | string;
+  category: { id: string; name: string; color: string } | null;
+};
+
+/**
+ * Per-category spending for a trip, using the same conversion as the
+ * page total (amountInTripCurrency) and the same set of transactions —
+ * income included, exactly like the total — so the rows always sum to
+ * the page total. Transactions that fail conversion are excluded,
+ * exactly like the total. Rows are sorted by amount, largest first.
+ * Transactions with no category group under "ללא קטגוריה".
+ */
+export function computeTripCategoryTotals(
+  txs: TripCategoryTx[],
+  tripCurrency: string,
+  rateToIls: number | undefined,
+): { rows: TripCategoryTotal[]; total: number } {
+  const byKey = new Map<string, TripCategoryTotal>();
+  let total = 0;
+  for (const tx of txs) {
+    const amount = amountInTripCurrency(tx, tripCurrency, rateToIls);
+    if (amount == null) continue;
+    total += amount;
+    const key = tx.category?.id ?? UNCATEGORIZED_KEY;
+    const row = byKey.get(key) ?? {
+      key,
+      name: tx.category?.name ?? UNCATEGORIZED_LABEL,
+      color: tx.category?.color ?? UNCATEGORIZED_COLOR,
+      amount: 0,
+      share: 0,
+    };
+    row.amount += amount;
+    byKey.set(key, row);
+  }
+  const rows = [...byKey.values()].sort((a, b) => b.amount - a.amount);
+  for (const row of rows) row.share = total > 0 ? (row.amount / total) * 100 : 0;
+  return { rows, total };
+}
+
 export async function deleteTrip(id: string): Promise<void> {
   // transactions.trip_id is ON DELETE SET NULL — linked transactions stay,
   // they just stop being tagged to this trip.
