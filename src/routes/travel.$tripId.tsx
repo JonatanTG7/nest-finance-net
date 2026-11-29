@@ -24,6 +24,7 @@ import {
 import { useEffect, useState } from "react";
 import { fetchTransactionsForTrip, type Transaction } from "@/lib/db";
 import {
+  computeTripCategoryTotals,
   deleteTrip,
   fetchTrip,
   fetchTripSpending,
@@ -38,6 +39,7 @@ import { usePaymentMethods } from "@/lib/payment_methods";
 import { useMemberLabels } from "@/lib/person";
 import { cn } from "@/lib/utils";
 import { amountInTripCurrency, updateTripCurrency } from "@/lib/trips";
+import { TripCategoryBreakdown } from "@/components/trips/TripCategoryBreakdown";
 import { TripCsvImport } from "@/components/trips/TripCsvImport";
 
 export const Route = createFileRoute("/travel/$tripId")({
@@ -121,6 +123,8 @@ function TripDashboard() {
   void spending;
   const ils = (n: number) => money(n, cur);
   const spentIls = txs.reduce((s, t) => s + (amountInTripCurrency(t, cur, rate) ?? 0), 0);
+  // Same conversion and transaction set as spentIls, so the rows sum to the page total.
+  const categoryTotals = computeTripCategoryTotals(txs, cur, rate);
   const hasBudget = trip.budget > 0;
   const budgetIls = hasBudget ? trip.budget : null;
   const remainingIls = budgetIls != null ? budgetIls - spentIls : null;
@@ -192,6 +196,18 @@ function TripDashboard() {
           <StatBox icon={CalendarDays} label="משך הטיול" value={`${durationDays} ימים`} />
           <StatBox icon={TrendingUp} label="ממוצע יומי" value={ils(avgDaily)} />
         </div>
+
+        {/* Category breakdown */}
+        {categoryTotals.rows.length > 0 && (
+          <div>
+            <h2 className="text-sm font-semibold mb-2">הוצאות לפי קטגוריה</h2>
+            <TripCategoryBreakdown
+              rows={categoryTotals.rows}
+              total={categoryTotals.total}
+              format={ils}
+            />
+          </div>
+        )}
 
         {/* Timeline */}
         <div>
