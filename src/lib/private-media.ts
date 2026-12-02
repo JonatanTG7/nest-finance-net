@@ -16,7 +16,7 @@ export async function signMedia(value: string | null, bucket: MediaBucket): Prom
   if (!value) return null;
   const { data, error } = await supabase.storage
     .from(bucket)
-    .createSignedUrl(mediaPath(value, bucket), 300);
+    .createSignedUrl(mediaPath(value, bucket), 60);
   if (error) throw error;
   return data.signedUrl;
 }
