@@ -389,7 +389,7 @@ export function renderDigestHtml(summary: DigestSummary): string {
   const renewals = summary.renewals
     .map(
       (r) =>
-        `<li style="margin:4px 0;">${escapeHtml(r.name)} — ${formatHebrewDayMonth(r.date)} (${renewalWhen(r.daysLeft)}) — ${formatMoney(r.amount, r.currency)}</li>`,
+        `<li style="margin:4px 0;">${escapeHtml(r.name)} — ${formatHebrewDayMonth(r.date)} (${renewalWhen(r.daysLeft)}) — ${escapeHtml(formatMoney(r.amount, r.currency))}</li>`,
     )
     .join("");
   const winRate =

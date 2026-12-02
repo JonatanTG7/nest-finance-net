@@ -245,6 +245,14 @@ export async function sendDigestsForToday(now: Date = new Date()): Promise<Diges
 
     for (const { pref, kind } of due) {
       const summary = summaries.get(kind)!.get(pref.id)!;
+      // Only ever send to the member's own verified sign-in email, never an
+      // arbitrary stored address.
+      const { data: owner } = await supabaseAdmin.auth.admin.getUserById(pref.profile_id);
+      const ownerEmail = owner?.user?.email?.toLowerCase();
+      if (!ownerEmail || ownerEmail !== pref.email.trim().toLowerCase()) {
+        result.skipped += 1;
+        continue;
+      }
       try {
         await sendEmailViaResend({
           apiKey,
@@ -266,14 +274,14 @@ export async function sendDigestsForToday(now: Date = new Date()): Promise<Diges
         if (updErr) {
           // The email went out but the send wasn't recorded — a retry
           // could double-send, so surface it loudly.
-          console.error("[digest] sent but failed to record", pref.email, updErr);
-          result.errors.push(`${pref.email}: sent but failed to record (${updErr.message})`);
+          console.error("[digest] sent but failed to record", pref.id, updErr.message);
+          result.errors.push(`pref ${pref.id}: sent but failed to record (${updErr.message})`);
         }
         result.sent += 1;
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
-        console.error("[digest] failed to send", pref.email, e);
-        result.errors.push(`${pref.email} (${kind}): ${msg}`);
+        console.error("[digest] failed to send", pref.id, msg);
+        result.errors.push(`pref ${pref.id} (${kind}): ${msg}`);
       }
     }
   }
