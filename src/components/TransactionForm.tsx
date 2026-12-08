@@ -8,7 +8,6 @@ import {
   X,
   MapPin,
   Camera,
-  ImagePlus,
   Calendar as CalIcon,
   Pencil,
   Loader2,
@@ -69,8 +68,6 @@ import { getDefaultCurrency } from "@/lib/personal_settings";
 import { todayISO, isoLocal } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { TxType } from "@/lib/finance";
-import { scanReceipt } from "@/lib/receipts.functions";
-import { matchReceiptCard, receiptTitle } from "@/lib/receipt-rules";
 import { Button } from "@/components/ui/button";
 
 const TYPES: TxType[] = ["expense", "income", "fixed", "investment"];
@@ -262,73 +259,6 @@ export function TransactionForm({
   function chooseCategory(c: Category) {
     setCategoryId(c.id);
     setStep(2);
-  }
-
-  const [scanning, setScanning] = useState(false);
-  const scanCamera = useRef<HTMLInputElement>(null);
-  const scanGallery = useRef<HTMLInputElement>(null);
-  async function handleScan(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setScanning(true);
-    try {
-      // Shrink in memory only — the photo is never uploaded to storage.
-      // Fallback to <img> decoding for formats createImageBitmap rejects (e.g. iPhone HEIC).
-      const src: { el: CanvasImageSource; w: number; h: number; done: () => void } = await createImageBitmap(file)
-        .then((b) => ({ el: b as CanvasImageSource, w: b.width, h: b.height, done: () => b.close() }))
-        .catch(async () => {
-          const url = URL.createObjectURL(file);
-          const img = new Image();
-          img.src = url;
-          await img.decode();
-          return { el: img as CanvasImageSource, w: img.naturalWidth, h: img.naturalHeight, done: () => URL.revokeObjectURL(url) };
-        });
-      const scale = Math.min(1, 1600 / Math.max(src.w, src.h));
-      const cv = document.createElement("canvas");
-      cv.width = Math.round(src.w * scale);
-      cv.height = Math.round(src.h * scale);
-      const ctx = cv.getContext("2d");
-      if (!ctx) { src.done(); throw new Error("לא ניתן לקרוא את התמונה"); }
-      ctx.drawImage(src.el, 0, 0, cv.width, cv.height);
-      src.done();
-      const dataUrl = cv.toDataURL("image/jpeg", 0.8);
-      const expenseCats = categories.filter((c) => c.type === "expense");
-      const res = await scanReceipt({
-        data: {
-          imageBase64: dataUrl,
-          mediaType: "image/jpeg",
-          categories: expenseCats.map((c) => c.name),
-        },
-      });
-      if (!res.ok) {
-        toast.error(res.error ?? "הסריקה נכשלה");
-        return;
-      }
-      setType("expense");
-      if (res.amount != null) setAmount(String(res.amount));
-      const scannedTitle = receiptTitle(res.merchant, res.area);
-      if (scannedTitle) setTitle(scannedTitle);
-      if (res.area) setLocation(res.area);
-      if (res.date) setDate(res.date);
-      setPaymentMethod(res.paymentMethod);
-      const scannedCard = res.paymentMethod === "credit" ? matchReceiptCard(res.cardLastFour, creditCards) : null;
-      setCreditCardId(scannedCard?.id ?? null);
-      const cat = expenseCats.find((c) => c.name === res.category);
-      if (cat) setCategoryId(cat.id);
-      setStep(2);
-      toast.success("החשבונית נקראה — בדוק את הפרטים ושמור");
-      if (res.paymentMethod === "credit" && !scannedCard) {
-        toast.info(`בחר את הכרטיס ומי שילם${res.cardBrand ? ` · ${res.cardBrand}` : ""}${res.cardLastFour ? ` · ${res.cardLastFour}` : ""}`);
-      } else if (!res.paymentMethod) {
-        toast.info("אמצעי התשלום לא זוהה — בחר אותו ומי שילם");
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error("לא הצלחנו לקרוא את התמונה");
-    } finally {
-      setScanning(false);
-    }
   }
 
   async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -560,17 +490,6 @@ export function TransactionForm({
             <div className="w-10" />
           </header>
 
-          {!existing && (
-            <div className="mb-4">
-              <input ref={scanCamera} type="file" accept="image/*" capture="environment" aria-label="צילום חשבונית" className="hidden" onChange={handleScan} disabled={scanning} />
-              <input ref={scanGallery} type="file" accept="image/*" aria-label="חשבונית מהגלריה" className="hidden" onChange={handleScan} disabled={scanning} />
-              <div className="grid grid-cols-2 gap-2">
-                <Button type="button" variant="outline" className="h-12" disabled={scanning} onClick={() => scanCamera.current?.click()}><Camera />צילום חשבונית</Button>
-                <Button type="button" variant="outline" className="h-12" disabled={scanning} onClick={() => scanGallery.current?.click()}><ImagePlus />מהגלריה</Button>
-              </div>
-              {scanning && <p role="status" className="mt-2 flex items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />מפענח חשבונית…</p>}
-            </div>
-          )}
 
 
           <div className="flex gap-2 overflow-x-auto -mx-5 md:mx-0 px-5 md:px-0 pb-3">
