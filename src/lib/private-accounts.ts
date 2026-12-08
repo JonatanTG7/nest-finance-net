@@ -413,6 +413,18 @@ export function normalizePrivateMetadata(
  * Data access
  * ------------------------------------------------------------------ */
 
+/**
+ * The only changes the account history shows: switching company,
+ * management fees and investment track. Interface actions (hiding a
+ * row, color, name...) are never history.
+ */
+export const FINANCIAL_HISTORY_FIELDS = [
+  "company",
+  "fee_from_balance",
+  "fee_from_deposits",
+  "track",
+] as const;
+
 export async function fetchPrivateAccountHistory(
   accountId: string,
 ): Promise<PrivateAccountHistoryRow[]> {
@@ -420,6 +432,7 @@ export async function fetchPrivateAccountHistory(
     .from("private_account_history")
     .select("*")
     .eq("investment_account_id", accountId)
+    .in("field", [...FINANCIAL_HISTORY_FIELDS])
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) throw error;
@@ -608,32 +621,7 @@ export async function setHiddenDetailFields(
     .update({ hidden_detail_fields: hiddenKeys })
     .eq("id", account.id);
   if (error) throw error;
-  const changes: PrivateAccountChange[] = [];
-  for (const key of hiddenKeys) {
-    if (!oldKeys.includes(key)) {
-      const label = fixedDetailFieldLabel(key);
-      changes.push({
-        field: "hidden_fields",
-        oldValue: `${label}: מוצג`,
-        newValue: `${label}: מוסתר`,
-      });
-    }
-  }
-  for (const key of oldKeys) {
-    if (!hiddenKeys.includes(key)) {
-      const label = fixedDetailFieldLabel(key);
-      changes.push({
-        field: "hidden_fields",
-        oldValue: `${label}: מוסתר`,
-        newValue: `${label}: מוצג`,
-      });
-    }
-  }
-  try {
-    await logPrivateAccountChanges(account.id, changes);
-  } catch (e) {
-    console.error("logPrivateAccountChanges failed (hidden fields already saved)", e);
-  }
+  // Display preference only — never written to the account history.
 }
 
 /**
